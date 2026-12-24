@@ -63,6 +63,8 @@ public class ToonDecoder {
         Pattern.compile("^\\[(#)?(\\d+)([\\s|]?)\\](:)?(.*)$");
     private static final Pattern TABULAR_HEADER_PATTERN =
         Pattern.compile("^\\[(#)?(\\d+)([\\s|]?)\\]\\{([^}]+)\\}:$");
+    private static final Pattern ROOT_ARRAY_HEADER_PATTERN =
+        Pattern.compile("^\\[[^\\]]*\\](\\{[^}]*\\})?:.*$");
     private static final Pattern KEY_VALUE_PATTERN =
         Pattern.compile("^([a-zA-Z_][a-zA-Z0-9_.]*|\"[^\"]+\"):\\s*(.*)$");
     private static final Pattern KEY_ARRAY_PATTERN =
@@ -139,7 +141,7 @@ public class ToonDecoder {
 
         var trimmed = line.trim();
 
-        if (trimmed.matches("^\\[.*\\]:.*")) {
+        if (ROOT_ARRAY_HEADER_PATTERN.matcher(trimmed).matches()) {
             return parseArray(context, indent);
         }
 
@@ -207,7 +209,7 @@ public class ToonDecoder {
 
                 obj.set(key, value);
             } else {
-                if (trimmed.matches("^\\[.*\\]:.*")) {
+                if (ROOT_ARRAY_HEADER_PATTERN.matcher(trimmed).matches()) {
                     return obj;
                 }
                 context.next();

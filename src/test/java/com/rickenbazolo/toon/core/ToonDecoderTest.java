@@ -178,4 +178,16 @@ class ToonDecoderTest {
         assertThat(decoded.get("tags").size()).isEqualTo(2);
         assertThat(decoded.get("items").size()).isEqualTo(2);
     }
+
+    @Test
+    void testDecodeRootTabularArray() {
+        JsonNode node = Toon.decode("[2]{id,name}:\n1,Alice\n2,Bob");
+
+        assertThat(node.isArray()).isTrue();
+        assertThat(node.size()).isEqualTo(2);
+        assertThat(node.get(0).get("id").asInt()).isEqualTo(1);
+        assertThat(node.get(0).get("name").asText()).isEqualTo("Alice");
+        assertThat(node.get(1).get("id").asInt()).isEqualTo(2);
+        assertThat(node.get(1).get("name").asText()).isEqualTo("Bob");
+    }
 }
