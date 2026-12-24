@@ -374,4 +374,21 @@ class ToonTest {
         assertThat(defaultOptions.lengthMarker()).isFalse();
         assertThat(defaultOptions.strict()).isTrue();
     }
+
+    @Test
+    void testRoundTripRootTabularArray() {
+        List<Map<String, Object>> list = List.of(
+            Map.of("id", 1, "name", "Alice"),
+            Map.of("id", 2, "name", "Bob")
+        );
+
+        JsonNode decoded = Toon.decode(Toon.encode(list));
+
+        assertThat(decoded.isArray()).isTrue();
+        assertThat(decoded.size()).isEqualTo(2);
+        assertThat(decoded.get(0).get("id").asInt()).isEqualTo(1);
+        assertThat(decoded.get(0).get("name").asText()).isEqualTo("Alice");
+        assertThat(decoded.get(1).get("id").asInt()).isEqualTo(2);
+        assertThat(decoded.get(1).get("name").asText()).isEqualTo("Bob");
+    }
 }
