@@ -67,6 +67,8 @@ public class ToonDecoder {
         Pattern.compile("^\\[[^\\]]*\\](\\{[^}]*\\})?:.*$");
     private static final Pattern KEY_VALUE_PATTERN =
         Pattern.compile("^([a-zA-Z_][a-zA-Z0-9_.]*|\"[^\"]+\"):\\s*(.*)$");
+    private static final Pattern JSON_NUMBER_PATTERN =
+        Pattern.compile("-?(0|[1-9]\\d*)(\\.\\d+)?([eE][+-]?\\d+)?");
     private static final Pattern KEY_ARRAY_PATTERN =
         Pattern.compile("^([a-zA-Z_][a-zA-Z0-9_.]*|\"[^\"]+\")(\\[.*)$");
 
@@ -543,8 +545,9 @@ public class ToonDecoder {
      *   <li><strong>Unquoted strings:</strong> Everything else becomes a string node</li>
      * </ul>
      *
-     * <p>Number detection supports integers, floating-point numbers, and scientific notation.
-     * If number parsing fails, the value is treated as a string.</p>
+     * <p>Number detection follows the JSON number grammar (integers, decimals, scientific
+     * notation). Anything else, such as "+5", ".5" or "1.0d", is a string, as is an integer
+     * that overflows a long.</p>
      *
      * @param value the string value to parse, may be null or empty
      * @return a JsonNode representing the parsed primitive value (never null)
@@ -570,6 +573,10 @@ public class ToonDecoder {
             case "false" -> {
                 return objectMapper.valueToTree(false);
             }
+        }
+
+        if (!JSON_NUMBER_PATTERN.matcher(value).matches()) {
+            return objectMapper.valueToTree(value);
         }
 
         try {

@@ -190,4 +190,45 @@ class ToonDecoderTest {
         assertThat(node.get(1).get("id").asInt()).isEqualTo(2);
         assertThat(node.get(1).get("name").asText()).isEqualTo("Bob");
     }
+
+    private void assertRoundTripText(String text) {
+        JsonNode decoded = Toon.decode(Toon.encode(java.util.Map.of("v", text)));
+        assertThat(decoded.get("v").isTextual()).isTrue();
+        assertThat(decoded.get("v").asText()).isEqualTo(text);
+    }
+
+    @Test
+    void testRoundTripPhoneNumberStaysText() {
+        assertRoundTripText("+33612345678");
+    }
+
+    @Test
+    void testRoundTripPlusFiveStaysText() {
+        assertRoundTripText("+5");
+    }
+
+    @Test
+    void testRoundTripLeadingDotStaysText() {
+        assertRoundTripText(".5");
+    }
+
+    @Test
+    void testRoundTripDoubleSuffixStaysText() {
+        assertRoundTripText("1.0d");
+    }
+
+    @Test
+    void testRoundTripFloatSuffixStaysText() {
+        assertRoundTripText("1e3f");
+    }
+
+    @Test
+    void testValidJsonNumbersStillDecodeAsNumbers() {
+        assertThat(Toon.decode("v: 42").get("v").asLong()).isEqualTo(42L);
+        assertThat(Toon.decode("v: -7").get("v").asLong()).isEqualTo(-7L);
+        assertThat(Toon.decode("v: 3.14").get("v").asDouble()).isEqualTo(3.14);
+        assertThat(Toon.decode("v: 1e3").get("v").asDouble()).isEqualTo(1000.0);
+        assertThat(Toon.decode("v: -2.5E-2").get("v").asDouble()).isEqualTo(-0.025);
+        assertThat(Toon.decode("v: 42").get("v").isNumber()).isTrue();
+    }
 }
