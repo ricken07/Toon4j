@@ -251,7 +251,7 @@ public class ToonDecoder {
 
         var arrayMatcher = ARRAY_HEADER_PATTERN.matcher(trimmed);
         if (arrayMatcher.matches()) {
-            var length = Integer.parseInt(arrayMatcher.group(2));
+            var length = parseArrayLength(arrayMatcher.group(2));
             var delimiterIndicator = arrayMatcher.group(3);
             var valuePart = arrayMatcher.group(5).trim();
 
@@ -265,6 +265,15 @@ public class ToonDecoder {
         }
 
         return objectMapper.createArrayNode();
+    }
+
+    private static int parseArrayLength(String raw) {
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            throw new ToonParseException("Invalid array length: " + raw
+                    + " (exceeds the maximum supported value " + Integer.MAX_VALUE + ")", e);
+        }
     }
 
     /**
@@ -300,7 +309,7 @@ public class ToonDecoder {
 
         var arrayMatcher = ARRAY_HEADER_PATTERN.matcher(trimmed);
         if (arrayMatcher.matches()) {
-            var length = Integer.parseInt(arrayMatcher.group(2));
+            var length = parseArrayLength(arrayMatcher.group(2));
             var delimiterIndicator = arrayMatcher.group(3);
             var valuePart = arrayMatcher.group(5).trim();
 
@@ -345,7 +354,7 @@ public class ToonDecoder {
      * @throws ToonParseException if strict mode is enabled and validation fails
      */
     private ArrayNode parseTabularArray(ParseContext context, Matcher matcher, int baseIndent) {
-        var length = Integer.parseInt(matcher.group(2));
+        var length = parseArrayLength(matcher.group(2));
         var delimiterIndicator = matcher.group(3);
         var fieldsStr = matcher.group(4);
 
