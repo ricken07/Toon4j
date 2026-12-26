@@ -231,4 +231,45 @@ class ToonDecoderTest {
         assertThat(Toon.decode("v: -2.5E-2").get("v").asDouble()).isEqualTo(-0.025);
         assertThat(Toon.decode("v: 42").get("v").isNumber()).isTrue();
     }
+
+    private static void assertParseError(String toon) {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Toon.decode(toon))
+                .isInstanceOf(ToonDecoder.ToonParseException.class);
+    }
+
+    @Test
+    void testOversizedLengthRootArray() {
+        assertParseError("[2147483648]: 1,2");
+    }
+
+    @Test
+    void testOversizedLengthNamedArray() {
+        assertParseError("items[2147483648]:");
+    }
+
+    @Test
+    void testOversizedLengthNestedArray() {
+        assertParseError("outer:\n  items[2147483648]: 1,2");
+    }
+
+    @Test
+    void testOversizedLengthTabularArray() {
+        assertParseError("items[2147483648]{id,name}:\n  1,a");
+    }
+
+    @Test
+    void testOversizedLengthRootTabularArray() {
+        assertParseError("[2147483648]{id}:\n  1");
+    }
+
+    @Test
+    void testHugeLengthArray() {
+        assertParseError("items[99999999999999999999]:");
+    }
+
+    @Test
+    void testMaxIntLengthIsNotRejectedAsInvalidLength() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Toon.decode("items[2147483647]: 1,2"))
+                .satisfies(e -> assertThat(e).isNotInstanceOf(NumberFormatException.class));
+    }
 }
