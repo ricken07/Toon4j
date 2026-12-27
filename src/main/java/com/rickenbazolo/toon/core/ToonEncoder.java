@@ -349,6 +349,20 @@ public class ToonEncoder {
         return true;
     }
 
+    /**
+     * Formats the column names of a tabular header, quoting the ambiguous ones.
+     * The header separator is a space for TAB (unlike the data separator), "," or "|" otherwise.
+     */
+    private String formatTabularHeaderFields(java.util.List<String> fields) {
+        var separator = options.delimiter() == ToonOptions.Delimiter.COMMA ? "," :
+                          options.delimiter() == ToonOptions.Delimiter.TAB ? " " : "|";
+        var parts = new ArrayList<String>();
+        for (var field : fields) {
+            parts.add(StringUtils.quoteHeaderField(field, options.delimiter()));
+        }
+        return String.join(separator, parts);
+    }
+
     private void encodeTabularArray(ArrayNode array, StringBuilder sb, int level) {
         sb.append(StringUtils.indent(level, options.indent()));
         sb.append(formatArrayLength(array.size()));
@@ -359,9 +373,7 @@ public class ToonEncoder {
         Collections.sort(fields);
 
         sb.append("{");
-        var delimiter = options.delimiter() == ToonOptions.Delimiter.COMMA ? "," :
-                          options.delimiter() == ToonOptions.Delimiter.TAB ? " " : "|";
-        sb.append(String.join(delimiter, fields));
+        sb.append(formatTabularHeaderFields(fields));
         sb.append("}:\n");
 
         for (var node : array) {
@@ -579,9 +591,7 @@ public class ToonEncoder {
         Collections.sort(fields);
 
         sb.append("{");
-        var delimiter = options.delimiter() == ToonOptions.Delimiter.COMMA ? "," :
-                          options.delimiter() == ToonOptions.Delimiter.TAB ? " " : "|";
-        sb.append(String.join(delimiter, fields));
+        sb.append(formatTabularHeaderFields(fields));
         sb.append("}:\n");
 
         for (var node : array) {

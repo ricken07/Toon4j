@@ -52,6 +52,7 @@ public class StringUtils {
 
     private static final Set<String> RESERVED_WORDS = Set.of("true", "false", "null");
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_.]*$");
+    private static final Pattern HEADER_PLAIN_PATTERN = Pattern.compile("^[a-zA-Z0-9_.]+$");
     private static final Pattern NUMBER_PATTERN = Pattern.compile("^-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?$");
     private static final Pattern STRUCTURAL_TOKEN_PATTERN = Pattern.compile("^(\\[\\d+\\]|\\{.+\\}|\\[\\d+\\]:.*|\\[\\d+\\{.+\\}:.*|-.+)$");
 
@@ -277,6 +278,59 @@ public class StringUtils {
             return "\"" + escape(value) + "\"";
         }
         return value;
+    }
+
+    /**
+     * Determines whether a column name of a tabular header must be quoted.
+     *
+     * <p>Names made only of letters, digits, {@code _} and {@code .} are never quoted.
+     * Any other name is quoted when it is empty, has leading or trailing whitespace, or
+     * contains the header separator (the delimiter character, or any whitespace for TAB,
+     * whose header separator is a space), a brace, a double quote, a backslash, a colon
+     * or a control character.</p>
+     *
+     * @param name the column name
+     * @param delimiter the active delimiter
+     * @return true if the name must be written between quotes in the header
+     */
+    public static boolean needsHeaderQuotes(String name, ToonOptions.Delimiter delimiter) {
+        if (name == null || name.isEmpty()) {
+            return true;
+        }
+        if (HEADER_PLAIN_PATTERN.matcher(name).matches()) {
+            return false;
+        }
+        if (Character.isWhitespace(name.charAt(0)) || Character.isWhitespace(name.charAt(name.length() - 1))) {
+            return true;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '{' || c == '}' || c == '"' || c == '\\' || c == ':' || c < 32) {
+                return true;
+            }
+            if (delimiter == ToonOptions.Delimiter.TAB) {
+                if (Character.isWhitespace(c)) {
+                    return true;
+                }
+            } else if (c == delimiter.character()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Quotes a column name of a tabular header if {@link #needsHeaderQuotes} says so.
+     *
+     * @param name the column name
+     * @param delimiter the active delimiter
+     * @return the name, escaped and wrapped in double quotes if necessary
+     */
+    public static String quoteHeaderField(String name, ToonOptions.Delimiter delimiter) {
+        if (needsHeaderQuotes(name, delimiter)) {
+            return "\"" + escape(name) + "\"";
+        }
+        return name;
     }
 
     /**
