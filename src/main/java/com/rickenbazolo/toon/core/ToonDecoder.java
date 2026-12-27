@@ -62,9 +62,9 @@ public class ToonDecoder {
     private static final Pattern ARRAY_HEADER_PATTERN =
         Pattern.compile("^\\[(#)?(\\d+)([\\s|]?)\\](:)?(.*)$");
     private static final Pattern TABULAR_HEADER_PATTERN =
-        Pattern.compile("^\\[(#)?(\\d+)([\\s|]?)\\]\\{([^}]+)\\}:$");
+        Pattern.compile("^\\[(#)?(\\d+)([\\s|]?)\\]\\{(.+)\\}:$");
     private static final Pattern ROOT_ARRAY_HEADER_PATTERN =
-        Pattern.compile("^\\[[^\\]]*\\](\\{[^}]*\\})?:.*$");
+        Pattern.compile("^\\[[^\\]]*\\](\\{.*\\})?:.*$");
     private static final Pattern KEY_VALUE_PATTERN =
         Pattern.compile("^([a-zA-Z_][a-zA-Z0-9_.]*|\"[^\"]+\"):\\s*(.*)$");
     private static final Pattern JSON_NUMBER_PATTERN =
@@ -339,8 +339,7 @@ public class ToonDecoder {
 
         var delimiter = determineDelimiter(delimiterIndicator);
 
-        var fields = fieldsStr.split(delimiter == ToonOptions.Delimiter.COMMA ? "," :
-                                         delimiter == ToonOptions.Delimiter.TAB ? "\\s+" : "\\|");
+        var fields = splitHeaderFields(fieldsStr, delimiter);
 
         var array = objectMapper.createArrayNode();
 
@@ -375,7 +374,7 @@ public class ToonDecoder {
 
             var obj = objectMapper.createObjectNode();
             for (var j = 0; j < Math.min(fields.length, values.length); j++) {
-                obj.set(fields[j].trim(), parsePrimitive(values[j].trim()));
+                obj.set(fields[j], parsePrimitive(values[j].trim()));
             }
 
             array.add(obj);
@@ -632,6 +631,68 @@ public class ToonDecoder {
      * @return an array of string segments (never null, at least one element)
      */
     private String[] splitByDelimiter(String input, ToonOptions.Delimiter delimiter) {
+        return splitByDelimiterInternal(input, delimiter);
+    }
+
+    /**
+     * Splits the column names of a tabular header. The separator is the delimiter character for
+     * COMMA and PIPE, and any run of whitespace for TAB (the header uses a space there).
+     * A name that starts with a double quote is read up to its closing quote, so separators and
+     * braces inside it are kept, and it is unescaped. A quote elsewhere in a name is a plain
+     * character. Unquoted names are trimmed.
+     */
+    private String[] splitHeaderFields(String raw, ToonOptions.Delimiter delimiter) {
+        var tab = delimiter == ToonOptions.Delimiter.TAB;
+        var result = new ArrayList<String>();
+        var current = new StringBuilder();
+        var inQuotes = false;
+        var escaped = false;
+
+        for (var i = 0; i < raw.length(); i++) {
+            var c = raw.charAt(i);
+
+            if (inQuotes) {
+                current.append(c);
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inQuotes = false;
+                }
+                continue;
+            }
+
+            if (c == '"' && current.toString().isBlank()) {
+                inQuotes = true;
+                current.append(c);
+                continue;
+            }
+
+            var isSeparator = tab ? Character.isWhitespace(c) : c == delimiter.character();
+            if (isSeparator) {
+                addHeaderField(result, current.toString(), tab);
+                current = new StringBuilder();
+            } else {
+                current.append(c);
+            }
+        }
+        addHeaderField(result, current.toString(), tab);
+        return result.toArray(new String[0]);
+    }
+
+    private static void addHeaderField(ArrayList<String> result, String piece, boolean skipEmpty) {
+        var name = piece.trim();
+        if (skipEmpty && name.isEmpty()) {
+            return;
+        }
+        if (name.length() >= 2 && name.startsWith("\"") && name.endsWith("\"")) {
+            name = StringUtils.unquote(name);
+        }
+        result.add(name);
+    }
+
+    private String[] splitByDelimiterInternal(String input, ToonOptions.Delimiter delimiter) {
         var result = new ArrayList<>();
         var current = new StringBuilder();
         var inQuotes = false;
