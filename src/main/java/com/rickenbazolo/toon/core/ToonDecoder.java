@@ -242,8 +242,10 @@ public class ToonDecoder {
      */
     private JsonNode parseArrayWithPrefix(ParseContext context, String arrayPrefix, int baseIndent) {
         context.next(); // Consommer la ligne courante
-        var trimmed = arrayPrefix.trim();
+        return parseArrayHeader(context, arrayPrefix.trim(), baseIndent);
+    }
 
+    private JsonNode parseArrayHeader(ParseContext context, String trimmed, int baseIndent) {
         var tabularMatcher = TABULAR_HEADER_PATTERN.matcher(trimmed);
         if (tabularMatcher.matches()) {
             return parseTabularArray(context, tabularMatcher, baseIndent);
@@ -299,30 +301,7 @@ public class ToonDecoder {
      * @return the parsed JsonNode representing the array (ArrayNode)
      */
     private JsonNode parseArray(ParseContext context, int baseIndent) {
-        var line = context.next();
-        var trimmed = line.trim();
-
-        var tabularMatcher = TABULAR_HEADER_PATTERN.matcher(trimmed);
-        if (tabularMatcher.matches()) {
-            return parseTabularArray(context, tabularMatcher, baseIndent);
-        }
-
-        var arrayMatcher = ARRAY_HEADER_PATTERN.matcher(trimmed);
-        if (arrayMatcher.matches()) {
-            var length = parseArrayLength(arrayMatcher.group(2));
-            var delimiterIndicator = arrayMatcher.group(3);
-            var valuePart = arrayMatcher.group(5).trim();
-
-            var delimiter = determineDelimiter(delimiterIndicator);
-
-            if (!valuePart.isEmpty()) {
-                return parsePrimitiveArray(valuePart, delimiter, length);
-            } else {
-                return parseListArray(context, baseIndent, length);
-            }
-        }
-
-        return objectMapper.createArrayNode();
+        return parseArrayHeader(context, context.next().trim(), baseIndent);
     }
 
     /**
